@@ -154,6 +154,7 @@ export interface VoidTransactionResponse {
   originalTransactionId: string;
   originalStatus: 'VOIDED';
   affectedFundBalances: AffectedFundBalanceView[];
+  revertedRecurringOccurrenceId?: string | null;
 }
 
 export interface RefundTransactionResponse {

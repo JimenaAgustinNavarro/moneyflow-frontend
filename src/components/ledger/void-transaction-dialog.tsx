@@ -201,6 +201,19 @@ export function VoidTransactionDialog({
             </ul>
           </div>
 
+          {confirmationResult.revertedRecurringOccurrenceId ? (
+            <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-900 dark:text-amber-200">
+              <span>La ocurrencia recurrente vinculada volvió a estado pendiente. </span>
+              <Link
+                href="/recurring"
+                onClick={() => onOpenChange(false)}
+                className="font-medium underline underline-offset-4"
+              >
+                Ir a Recurrentes
+              </Link>
+            </div>
+          ) : null}
+
           <DialogFooter>
             <Button type="button" onClick={() => onOpenChange(false)}>
               Cerrar

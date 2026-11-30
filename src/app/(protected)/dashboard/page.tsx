@@ -18,6 +18,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import { CategoryBreakdownChart } from '@/components/dashboard/category-breakdown-chart';
+import { UpcomingRecurringWidget } from '@/components/dashboard/upcoming-recurring-widget';
 import { FundIcon } from '@/components/funds/fund-icon';
 import {
   TransactionStatusBadge,
@@ -676,6 +677,8 @@ export default function DashboardPage(): React.JSX.Element {
               </CardContent>
             </Card>
           </div>
+
+          <UpcomingRecurringWidget />
         </>
       )}
     </section>

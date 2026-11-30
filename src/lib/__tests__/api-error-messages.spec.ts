@@ -45,4 +45,37 @@ describe('getApiErrorMessage', () => {
 
     expect(getApiErrorMessage(new Error('raw'), 'Fallback custom')).toBe('Fallback custom');
   });
+
+  it('traduce errores de dominio de MF-023 (recurrentes) al español sin romper el resto', () => {
+    expect(
+      getApiErrorMessage(new ApiError(409, 'Conflict', 'Cannot pay occurrence of an archived recurring rule')),
+    ).toBe('No puedes registrar el pago de una regla recurrente archivada.');
+
+    expect(
+      getApiErrorMessage(
+        new ApiError(409, 'Conflict', 'Insufficient balance in fund'),
+        undefined,
+        { domain: 'recurring' },
+      ),
+    ).toBe('El fondo seleccionado no tiene saldo suficiente para esta operación.');
+    expect(
+      getApiErrorMessage(new ApiError(409, 'Conflict', 'Insufficient balance in fund')),
+    ).toBe('Insufficient balance in fund');
+
+    expect(
+      getApiErrorMessage(
+        new ApiError(409, 'Conflict', 'Idempotency key already used with different request parameters'),
+      ),
+    ).toContain('entró en conflicto con otra solicitud previa distinta');
+
+    expect(
+      getApiErrorMessage(new ApiError(409, 'Conflict', 'Cannot skip occurrence with status PAID')),
+    ).toBe('Solo se pueden omitir ocurrencias en estado pendiente.');
+
+    expect(
+      getApiErrorMessage(
+        new ApiError(400, 'Bad Request', 'Fund currency (USD) must match occurrence currency (PEN)'),
+      ),
+    ).toBe('La moneda del fondo seleccionado debe coincidir con la moneda de la ocurrencia.');
+  });
 });
