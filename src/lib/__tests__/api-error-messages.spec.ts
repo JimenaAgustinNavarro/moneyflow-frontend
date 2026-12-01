@@ -78,4 +78,56 @@ describe('getApiErrorMessage', () => {
       ),
     ).toBe('La moneda del fondo seleccionado debe coincidir con la moneda de la ocurrencia.');
   });
+
+  it('translates all MF-025 and MF-026 card domain errors to Spanish', () => {
+    expect(
+      getApiErrorMessage(
+        new ApiError(409, 'Conflict', 'An active credit card with this name already exists'),
+      ),
+    ).toBe('Ya existe una tarjeta de crédito activa con este nombre.');
+
+    expect(
+      getApiErrorMessage(new ApiError(409, 'Conflict', 'Cannot archive a credit card with an outstanding debt')),
+    ).toBe('No puedes archivar una tarjeta de crédito que aún tiene deuda pendiente.');
+
+    expect(
+      getApiErrorMessage(new ApiError(409, 'Conflict', 'Purchase amount exceeds available credit')),
+    ).toBe('El monto de la compra supera el crédito disponible de la tarjeta.');
+
+    expect(
+      getApiErrorMessage(new ApiError(409, 'Conflict', 'Payment amount exceeds current credit card debt')),
+    ).toBe('El monto del pago supera la deuda actual de la tarjeta.');
+
+    expect(
+      getApiErrorMessage(
+        new ApiError(409, 'Conflict', 'Insufficient balance in fund'),
+        undefined,
+        { domain: 'cards' },
+      ),
+    ).toBe('El fondo seleccionado no tiene saldo suficiente para esta operación.');
+
+    expect(
+      getApiErrorMessage(new ApiError(400, 'Bad Request', 'Fund currency must match credit card currency')),
+    ).toBe('La moneda del fondo debe coincidir con la moneda de la tarjeta.');
+
+    expect(
+      getApiErrorMessage(new ApiError(400, 'Bad Request', 'Amount must be at least 0.01 per installment')),
+    ).toBe('El monto debe ser de al menos 0.01 por cada cuota.');
+
+    expect(
+      getApiErrorMessage(
+        new ApiError(
+          409,
+          'Conflict',
+          'Cannot void card purchase because remaining card debt is lower than purchase amount',
+        ),
+      ),
+    ).toContain('deuda actual de la tarjeta es menor al monto de la compra');
+
+    expect(
+      getApiErrorMessage(
+        new ApiError(409, 'Conflict', 'Credit card purchases cannot be refunded in v1; void the purchase instead'),
+      ),
+    ).toBe('Las compras con tarjeta de crédito no admiten reembolso en v1; anula la compra en su lugar.');
+  });
 });

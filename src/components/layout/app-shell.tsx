@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import {
   ArrowLeftRight,
   CalendarClock,
+  CreditCard,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -28,6 +29,7 @@ interface NavItem {
 const NAV_ITEMS: readonly NavItem[] = [
   { href: '/dashboard', label: 'Panel Principal', icon: LayoutDashboard },
   { href: '/funds', label: 'Fondos', icon: Wallet },
+  { href: '/cards', label: 'Tarjetas', icon: CreditCard },
   { href: '/transactions', label: 'Movimientos', icon: ArrowLeftRight },
   { href: '/recurring', label: 'Recurrentes', icon: CalendarClock },
   { href: '/categories', label: 'Categorías', icon: Tags },

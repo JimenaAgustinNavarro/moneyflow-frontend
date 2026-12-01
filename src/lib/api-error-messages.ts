@@ -18,7 +18,7 @@ const EXACT_DOMAIN_ERROR_MESSAGES: Record<string, string> = {
   'Idempotency key already used with different request parameters':
     'Esta operación entró en conflicto con otra solicitud previa distinta. Reintenta con los datos actualizados.',
   'Idempotency-Key header is required':
-    'Falta la clave de idempotencia requerida para procesar el pago.',
+    'Falta la clave de idempotencia requerida para procesar la operación.',
   'Cannot skip occurrence of an archived recurring rule':
     'No puedes omitir una ocurrencia de una regla recurrente archivada.',
   'Cannot unskip occurrence of an archived recurring rule':
@@ -28,13 +28,58 @@ const EXACT_DOMAIN_ERROR_MESSAGES: Record<string, string> = {
   'fromDate must be less than or equal to toDate':
     'La fecha inicial debe ser menor o igual a la fecha final.',
   'At least one updatable field must be provided':
-    'Debes modificar al menos un campo para actualizar la regla.',
+    'Debes modificar al menos un campo para actualizar el registro.',
   'kind must be INCOME or EXPENSE': 'El tipo debe ser Ingreso o Gasto.',
   'currency must be PEN or USD': 'La moneda debe ser PEN o USD.',
   'frequency must be WEEKLY, BIWEEKLY, MONTHLY or YEARLY':
     'La frecuencia debe ser Semanal, Quincenal, Mensual o Anual.',
   'status must be PENDING, PAID or SKIPPED':
     'El estado de la ocurrencia debe ser Pendiente, Pagada u Omitida.',
+  // MF-025 / MF-026: Tarjetas de crédito, operaciones, cuotas y Ledger
+  'An active credit card with this name already exists':
+    'Ya existe una tarjeta de crédito activa con este nombre.',
+  'Cannot update an archived credit card':
+    'No puedes editar una tarjeta de crédito archivada.',
+  'New credit limit cannot be less than the current debt':
+    'La nueva línea de crédito no puede ser menor a la deuda actual.',
+  'Credit card is already archived':
+    'La tarjeta de crédito ya se encuentra archivada.',
+  'Cannot archive a credit card with an outstanding debt':
+    'No puedes archivar una tarjeta de crédito que aún tiene deuda pendiente.',
+  'Cannot record purchase on an archived credit card':
+    'No puedes registrar una compra en una tarjeta archivada.',
+  'Card purchase category must be of kind EXPENSE':
+    'La categoría de una compra con tarjeta debe ser de tipo Gasto.',
+  'Purchase amount exceeds available credit':
+    'El monto de la compra supera el crédito disponible de la tarjeta.',
+  'Amount must be at least 0.01 per installment':
+    'El monto debe ser de al menos 0.01 por cada cuota.',
+  'Cannot record payment on an archived credit card':
+    'No puedes registrar un pago en una tarjeta archivada.',
+  'Cannot record payment from an archived fund':
+    'No puedes pagar la tarjeta desde un fondo archivado.',
+  'Fund currency must match credit card currency':
+    'La moneda del fondo debe coincidir con la moneda de la tarjeta.',
+  'Payment amount exceeds current credit card debt':
+    'El monto del pago supera la deuda actual de la tarjeta.',
+  'kind must be PURCHASE or PAYMENT':
+    'El tipo de operación debe ser Compra o Pago.',
+  'status must be POSTED or VOIDED':
+    'El estado de la operación debe ser Vigente o Anulada.',
+  'status must be SCHEDULED or VOIDED':
+    'El estado de la cuota debe ser Programada o Anulada.',
+  'fromDueDate must be less than or equal to toDueDate':
+    'La fecha de vencimiento inicial debe ser menor o igual a la fecha final.',
+  'lastFour must be exactly 4 digits (0-9)':
+    'Los últimos 4 dígitos deben contener exactamente 4 números.',
+  'Cannot void transaction affecting an archived credit card':
+    'No puedes anular un movimiento asociado a una tarjeta de crédito archivada.',
+  'Cannot void card purchase because remaining card debt is lower than purchase amount':
+    'No puedes anular esta compra porque la deuda actual de la tarjeta es menor al monto de la compra (ya fue pagada parcial o totalmente).',
+  'Cannot void card payment because restored debt would exceed card credit limit':
+    'No puedes anular este pago porque al restaurar la deuda se superaría la línea de crédito de la tarjeta.',
+  'Credit card purchases cannot be refunded in v1; void the purchase instead':
+    'Las compras con tarjeta de crédito no admiten reembolso en v1; anula la compra en su lugar.',
 };
 
 const PATTERN_DOMAIN_ERROR_MESSAGES: readonly { pattern: RegExp; message: string }[] = [
@@ -68,18 +113,18 @@ const PATTERN_DOMAIN_ERROR_MESSAGES: readonly { pattern: RegExp; message: string
   },
 ];
 
-const RECURRING_SCOPED_ERROR_MESSAGES: Record<string, string> = {
+const SCOPED_FUND_INSUFFICIENT_MESSAGES: Record<string, string> = {
   'Insufficient balance in fund':
     'El fondo seleccionado no tiene saldo suficiente para esta operación.',
 };
 
 function translateKnownDomainMessage(
   message: string,
-  domain?: 'recurring',
+  domain?: 'recurring' | 'cards',
 ): string | null {
   const trimmed = message.trim();
-  if (domain === 'recurring') {
-    const scoped = RECURRING_SCOPED_ERROR_MESSAGES[trimmed];
+  if (domain === 'recurring' || domain === 'cards') {
+    const scoped = SCOPED_FUND_INSUFFICIENT_MESSAGES[trimmed];
     if (scoped) {
       return scoped;
     }
@@ -116,7 +161,7 @@ function isSafeBusinessMessage(message: string): boolean {
 export function getApiErrorMessage(
   error: unknown,
   fallback: string = DEFAULT_FALLBACK_MESSAGE,
-  options?: { domain?: 'recurring' },
+  options?: { domain?: 'recurring' | 'cards' },
 ): string {
   if (!(error instanceof ApiError)) {
     return fallback;
