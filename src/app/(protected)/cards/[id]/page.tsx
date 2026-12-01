@@ -10,8 +10,10 @@ import {
   Calendar,
   ChevronLeft,
   ChevronRight,
+  CreditCard,
   Pencil,
   RefreshCw,
+  ShoppingBag,
 } from 'lucide-react';
 import { ArchiveCardDialog } from '@/components/cards/archive-card-dialog';
 import {
@@ -21,6 +23,8 @@ import {
   CardStatusBadge,
 } from '@/components/cards/card-badges';
 import { CardFormModal } from '@/components/cards/card-form-modal';
+import { CardPaymentModal } from '@/components/cards/card-payment-modal';
+import { CardPurchaseModal } from '@/components/cards/card-purchase-modal';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -49,7 +53,7 @@ import { categoriesApi } from '@/lib/categories-api';
 import { formatDate, getTodayLimaDateString } from '@/lib/formatters';
 import { fundsApi } from '@/lib/funds-api';
 import { isValidUuid } from '@/lib/funds-schemas';
-import { formatCurrency, isZeroMoney } from '@/lib/money';
+import { formatCurrency, compareMoney, isZeroMoney } from '@/lib/money';
 import type {
   CardInstallmentStatusValue,
   CardInstallmentView,
@@ -105,6 +109,8 @@ export default function CardDetailPage(): React.JSX.Element {
 
   const [isEditOpen, setIsEditOpen] = React.useState(false);
   const [isArchiveOpen, setIsArchiveOpen] = React.useState(false);
+  const [isPurchaseOpen, setIsPurchaseOpen] = React.useState(false);
+  const [isPaymentOpen, setIsPaymentOpen] = React.useState(false);
 
   const cardReqRef = React.useRef(0);
   const opsReqRef = React.useRef(0);
@@ -352,6 +358,12 @@ export default function CardDetailPage(): React.JSX.Element {
     referenceDateLima: todayLima,
   });
   const canArchive = !card.isArchived && isZeroMoney(card.currentDebt);
+  const hasAvailableCredit = compareMoney(card.availableCredit, '0.00') !== 0;
+  const hasDebt = compareMoney(card.currentDebt, '0.00') !== 0;
+
+  const handleOperationSuccess = async (): Promise<void> => {
+    await Promise.all([loadCardAndCatalogs(), loadOperations(), loadInstallments()]);
+  };
 
   return (
     <section className="space-y-6">
@@ -380,6 +392,31 @@ export default function CardDetailPage(): React.JSX.Element {
 
         {!card.isArchived && (
           <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              onClick={() => setIsPurchaseOpen(true)}
+              disabled={!hasAvailableCredit}
+              title={
+                hasAvailableCredit
+                  ? 'Registrar compra con tarjeta'
+                  : 'No hay crédito disponible para nuevas compras'
+              }
+              className="gap-1.5"
+            >
+              <ShoppingBag className="h-4 w-4" />
+              <span>Registrar compra</span>
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => setIsPaymentOpen(true)}
+              disabled={!hasDebt}
+              title={hasDebt ? 'Registrar pago de tarjeta' : 'La tarjeta no tiene deuda pendiente'}
+              className="gap-1.5"
+            >
+              <CreditCard className="h-4 w-4" />
+              <span>Registrar pago</span>
+            </Button>
             <Button
               type="button"
               variant="outline"
@@ -857,6 +894,22 @@ export default function CardDetailPage(): React.JSX.Element {
         onOpenChange={setIsArchiveOpen}
         card={card}
         onSuccess={loadCardAndCatalogs}
+      />
+
+      <CardPurchaseModal
+        open={isPurchaseOpen}
+        onOpenChange={setIsPurchaseOpen}
+        card={card}
+        categories={categories}
+        onSuccess={handleOperationSuccess}
+      />
+
+      <CardPaymentModal
+        open={isPaymentOpen}
+        onOpenChange={setIsPaymentOpen}
+        card={card}
+        funds={funds}
+        onSuccess={handleOperationSuccess}
       />
     </section>
   );

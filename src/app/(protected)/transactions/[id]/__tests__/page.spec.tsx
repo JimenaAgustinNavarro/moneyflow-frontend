@@ -403,4 +403,64 @@ describe('TransactionDetailPage (/transactions/[id])', () => {
 
     todaySpy.mockRestore();
   });
+
+  it('oculta reembolso en compras con tarjeta (entries vacío) y muestra banner affectedCard al anular', async () => {
+    const todaySpy = vi.spyOn(formatters, 'getTodayLimaDateString').mockReturnValue('2026-11-24');
+
+    const cardPurchaseTx = buildExpenseDetail({
+      description: 'Compra Visa Oro',
+      entries: [],
+      splits: [],
+      categoryId: CAT_ARCHIVED_ID,
+    });
+
+    vi.mocked(ledgerApi.getById)
+      .mockResolvedValueOnce({ transaction: cardPurchaseTx })
+      .mockResolvedValueOnce({
+        transaction: {
+          ...cardPurchaseTx,
+          status: 'VOIDED',
+        },
+      });
+
+    vi.mocked(ledgerApi.voidTransaction).mockResolvedValueOnce({
+      voidTransaction: {
+        ...cardPurchaseTx,
+        id: 'void-card-tx-1',
+        type: 'VOID',
+        status: 'POSTED',
+        description: 'Anulación: Compra Visa Oro',
+        relatedTransactionId: TX_ID,
+      },
+      originalTransactionId: TX_ID,
+      originalStatus: 'VOIDED',
+      affectedFundBalances: [],
+      affectedCard: {
+        cardId: 'card-affected-1',
+        currentDebtAfter: '0.00',
+        availableCreditAfter: '5000.00',
+      },
+    });
+
+    render(<TransactionDetailPage />);
+    await screen.findByText('Compra Visa Oro');
+
+    expect(screen.queryByRole('button', { name: /registrar reembolso/i })).not.toBeInTheDocument();
+    expect(screen.getByTestId('card-purchase-no-refund-note')).toHaveTextContent(
+      /no admite reembolso en v1/i,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /anular movimiento/i }));
+    fireEvent.click(screen.getByRole('button', { name: /confirmar anulación/i }));
+
+    const cardBanner = await screen.findByTestId('void-affected-card-banner');
+    expect(cardBanner).toHaveTextContent('S/ 0.00');
+    expect(cardBanner).toHaveTextContent('S/ 5,000.00');
+    expect(screen.getByRole('link', { name: /ver tarjeta/i })).toHaveAttribute(
+      'href',
+      '/cards/card-affected-1',
+    );
+
+    todaySpy.mockRestore();
+  });
 });

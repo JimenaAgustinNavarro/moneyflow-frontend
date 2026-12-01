@@ -392,4 +392,74 @@ describe('TransactionsPage (/transactions)', () => {
     expect(screen.queryByText('Supermercado mensual')).not.toBeInTheDocument();
     expect(screen.getByText('Bono duplicado')).toBeInTheDocument();
   });
+
+  it('formatea CARD_PAYMENT como salida y muestra Tarjeta de crédito para compras con entries vacío', async () => {
+    const cardPaymentTx: TransactionDetailView = {
+      id: '90000003-0000-4000-8000-000000000003',
+      type: 'CARD_PAYMENT',
+      status: 'POSTED',
+      amount: '200.00',
+      currency: 'PEN',
+      occurredOn: '2026-11-24',
+      recordedAt: '2026-11-24T15:00:00.000Z',
+      description: 'Pago Visa Oro',
+      notes: null,
+      categoryId: null,
+      relatedTransactionId: null,
+      idempotencyKey: 'card-pay-1',
+      createdAt: '2026-11-24T15:00:00.000Z',
+      updatedAt: '2026-11-24T15:00:00.000Z',
+      entries: [
+        {
+          id: 'e-card-pay-1',
+          fundId: FUND_ACTIVE.id,
+          signedAmount: '-200.00',
+          currency: 'PEN',
+          occurredOn: '2026-11-24',
+          createdAt: '2026-11-24T15:00:00.000Z',
+        },
+      ],
+      splits: [],
+    };
+
+    const cardPurchaseTx: TransactionDetailView = {
+      id: '90000004-0000-4000-8000-000000000004',
+      type: 'EXPENSE',
+      status: 'POSTED',
+      amount: '350.00',
+      currency: 'PEN',
+      occurredOn: '2026-11-24',
+      recordedAt: '2026-11-24T16:00:00.000Z',
+      description: 'Compra en cuotas',
+      notes: null,
+      categoryId: CATEGORY_GROCERIES.id,
+      relatedTransactionId: null,
+      idempotencyKey: 'card-purchase-1',
+      createdAt: '2026-11-24T16:00:00.000Z',
+      updatedAt: '2026-11-24T16:00:00.000Z',
+      entries: [],
+      splits: [],
+    };
+
+    vi.mocked(fundsApi.list).mockResolvedValueOnce({
+      funds: [FUND_ACTIVE],
+      totalsByCurrency: [{ currency: 'PEN', totalBalance: '1500.00', fundCount: 1 }],
+    });
+    vi.mocked(categoriesApi.list).mockResolvedValueOnce({ categories: [CATEGORY_GROCERIES] });
+    vi.mocked(ledgerApi.list).mockResolvedValueOnce({
+      items: [cardPaymentTx, cardPurchaseTx],
+      page: 1,
+      limit: 20,
+      total: 2,
+      totalPages: 1,
+    });
+
+    render(<TransactionsPage />);
+
+    expect(await screen.findByText('Pago Visa Oro')).toBeInTheDocument();
+    expect(screen.getAllByText('Pago de tarjeta').length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByText('-S/ 200.00')).toBeInTheDocument();
+    expect(screen.getByText('Compra en cuotas')).toBeInTheDocument();
+    expect(screen.getByText('Tarjeta de crédito')).toBeInTheDocument();
+  });
 });

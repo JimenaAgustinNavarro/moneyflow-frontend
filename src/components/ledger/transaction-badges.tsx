@@ -15,6 +15,7 @@ const TYPE_BADGE_VARIANT: Record<TransactionTypeValue, NonNullable<BadgeProps['v
   ADJUSTMENT: 'warning',
   VOID: 'secondary',
   REFUND: 'income',
+  CARD_PAYMENT: 'outline',
 };
 
 const STATUS_BADGE_VARIANT: Record<TransactionStatusValue, NonNullable<BadgeProps['variant']>> = {

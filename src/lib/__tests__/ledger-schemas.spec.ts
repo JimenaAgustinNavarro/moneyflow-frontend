@@ -19,6 +19,8 @@ import {
   recordAdjustmentFormSchema,
   recordTransactionFormSchema,
   recordTransferFormSchema,
+  TRANSACTION_TYPE_LABELS,
+  TRANSACTION_TYPES,
   validateTransactionDateRange,
 } from '@/lib/ledger-schemas';
 
@@ -389,6 +391,13 @@ describe('ledger-schemas', () => {
       const fp1 = buildRefundPayloadFingerprint('tx-1', payload);
       const fp2 = buildRefundPayloadFingerprint('tx-1', { ...payload, amount: '61.00' });
       expect(fp1).not.toBe(fp2);
+    });
+
+    it('incluye CARD_PAYMENT en TRANSACTION_TYPES, TRANSACTION_TYPE_LABELS y canVoidTransaction', () => {
+      expect(TRANSACTION_TYPES).toContain('CARD_PAYMENT');
+      expect(TRANSACTION_TYPE_LABELS.CARD_PAYMENT).toBe('Pago de tarjeta');
+      expect(canVoidTransaction({ type: 'CARD_PAYMENT', status: 'POSTED' })).toBe(true);
+      expect(canVoidTransaction({ type: 'CARD_PAYMENT', status: 'VOIDED' })).toBe(false);
     });
   });
 });

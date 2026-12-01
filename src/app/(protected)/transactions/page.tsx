@@ -74,7 +74,7 @@ function formatTransactionAmountDisplay(tx: TransactionDetailView): {
     };
   }
 
-  if (tx.type === 'EXPENSE') {
+  if (tx.type === 'EXPENSE' || tx.type === 'CARD_PAYMENT') {
     return {
       text: `-${formatted}`,
       colorClass: isVoided ? 'text-muted-foreground line-through' : 'text-destructive',
@@ -106,7 +106,7 @@ function resolveFundSummary(
   hasCatalog: boolean,
 ): string {
   if (tx.entries.length === 0) {
-    return 'Sin fondos asociados';
+    return tx.type === 'EXPENSE' ? 'Tarjeta de crédito' : 'Sin fondos asociados';
   }
 
   const getFundLabel = (fundId: string): string => {

@@ -341,6 +341,7 @@ export const TRANSACTION_TYPES: readonly TransactionTypeValue[] = [
   'ADJUSTMENT',
   'VOID',
   'REFUND',
+  'CARD_PAYMENT',
 ];
 
 export const TRANSACTION_TYPE_LABELS: Record<TransactionTypeValue, string> = {
@@ -350,6 +351,7 @@ export const TRANSACTION_TYPE_LABELS: Record<TransactionTypeValue, string> = {
   ADJUSTMENT: 'Ajuste',
   VOID: 'Anulación',
   REFUND: 'Reembolso',
+  CARD_PAYMENT: 'Pago de tarjeta',
 };
 
 export const TRANSACTION_STATUSES: readonly TransactionStatusValue[] = ['POSTED', 'VOIDED'];
@@ -367,7 +369,8 @@ export function canVoidTransaction(tx: Pick<TransactionView, 'type' | 'status'>)
     tx.type === 'INCOME' ||
     tx.type === 'EXPENSE' ||
     tx.type === 'TRANSFER' ||
-    tx.type === 'ADJUSTMENT'
+    tx.type === 'ADJUSTMENT' ||
+    tx.type === 'CARD_PAYMENT'
   );
 }
 

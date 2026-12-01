@@ -191,7 +191,8 @@ export default function TransactionDetailPage(): React.JSX.Element {
   }
 
   const showVoidButton = canVoidTransaction(transaction);
-  const showRefundButton = canRefundTransaction(transaction);
+  const isCardPurchase = transaction.type === 'EXPENSE' && transaction.entries.length === 0;
+  const showRefundButton = canRefundTransaction(transaction) && !isCardPurchase;
   const primaryFundName = transaction.entries[0]
     ? resolveFundName(transaction.entries[0].fundId).name
     : undefined;
@@ -225,6 +226,12 @@ export default function TransactionDetailPage(): React.JSX.Element {
           <p className="text-2xl font-bold tabular-nums text-foreground">
             {formatCurrency(transaction.amount, transaction.currency)}
           </p>
+          {isCardPurchase && transaction.status === 'POSTED' ? (
+            <p className="text-xs text-muted-foreground" data-testid="card-purchase-no-refund-note">
+              Compra con tarjeta de crédito: no admite reembolso en v1; para revertirla usa{' '}
+              <strong>Anular movimiento</strong>.
+            </p>
+          ) : null}
         </div>
 
         {(showVoidButton || showRefundButton) && (

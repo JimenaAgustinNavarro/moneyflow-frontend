@@ -11,7 +11,8 @@ export type TransactionTypeValue =
   | 'TRANSFER'
   | 'ADJUSTMENT'
   | 'VOID'
-  | 'REFUND';
+  | 'REFUND'
+  | 'CARD_PAYMENT';
 
 export type TransactionStatusValue = 'POSTED' | 'VOIDED';
 
@@ -149,12 +150,19 @@ export interface AffectedFundBalanceView {
   balanceAfter: string;
 }
 
+export interface AffectedCardView {
+  cardId: string;
+  currentDebtAfter: string;
+  availableCreditAfter: string;
+}
+
 export interface VoidTransactionResponse {
   voidTransaction: TransactionDetailView;
   originalTransactionId: string;
   originalStatus: 'VOIDED';
   affectedFundBalances: AffectedFundBalanceView[];
   revertedRecurringOccurrenceId?: string | null;
+  affectedCard?: AffectedCardView;
 }
 
 export interface RefundTransactionResponse {

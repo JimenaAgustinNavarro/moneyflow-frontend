@@ -18,6 +18,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import { CategoryBreakdownChart } from '@/components/dashboard/category-breakdown-chart';
+import { CreditCardsWidget } from '@/components/dashboard/credit-cards-widget';
 import { UpcomingRecurringWidget } from '@/components/dashboard/upcoming-recurring-widget';
 import { FundIcon } from '@/components/funds/fund-icon';
 import {
@@ -67,7 +68,7 @@ function formatDashboardTransactionAmount(
     };
   }
 
-  if (tx.type === 'EXPENSE') {
+  if (tx.type === 'EXPENSE' || tx.type === 'CARD_PAYMENT') {
     return {
       text: `-${formatted}`,
       colorClass: isVoided ? 'text-muted-foreground line-through' : 'text-destructive',
@@ -678,7 +679,10 @@ export default function DashboardPage(): React.JSX.Element {
             </Card>
           </div>
 
-          <UpcomingRecurringWidget />
+          <div className="grid gap-6 lg:grid-cols-2">
+            <UpcomingRecurringWidget />
+            <CreditCardsWidget />
+          </div>
         </>
       )}
     </section>

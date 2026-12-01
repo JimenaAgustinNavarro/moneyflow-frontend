@@ -121,11 +121,12 @@ describe('CardDetailPage', () => {
       categories: [
         {
           id: '22222222-2222-4222-8222-222222222222',
+          userId: null,
           name: 'Tecnología Antigua',
           kind: 'EXPENSE',
           color: null,
           icon: null,
-          isDefault: false,
+          isSystem: false,
           isArchived: true,
           createdAt: '2026-01-01T00:00:00.000Z',
           updatedAt: '2026-01-01T00:00:00.000Z',

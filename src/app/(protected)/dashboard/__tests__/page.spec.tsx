@@ -2,8 +2,10 @@ import * as React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { ApiError } from '@/lib/api-client';
+import { cardsApi } from '@/lib/cards-api';
 import { fundsApi } from '@/lib/funds-api';
 import { ledgerApi } from '@/lib/ledger-api';
+import type { ListCardsResponse } from '@/types/cards';
 import type { FundView, ListFundsResponse } from '@/types/funds';
 import type {
   ListTransactionsResponse,
@@ -11,6 +13,12 @@ import type {
   TransactionDetailView,
 } from '@/types/ledger';
 import DashboardPage from '../page';
+
+vi.mock('@/lib/cards-api', () => ({
+  cardsApi: {
+    list: vi.fn(),
+  },
+}));
 
 vi.mock('@/lib/funds-api', () => ({
   fundsApi: {
@@ -210,6 +218,10 @@ describe('DashboardPage (/dashboard)', () => {
     vi.mocked(fundsApi.list).mockResolvedValue(FUNDS_MULTI_RESPONSE);
     vi.mocked(ledgerApi.getMonthlySummary).mockResolvedValue(SUMMARY_MULTI_RESPONSE);
     vi.mocked(ledgerApi.list).mockResolvedValue(LIST_TRANSACTIONS_RESPONSE);
+    vi.mocked(cardsApi.list).mockResolvedValue({
+      cards: [],
+      totalsByCurrency: [],
+    } satisfies ListCardsResponse);
   });
 
   afterEach(() => {
@@ -446,10 +458,79 @@ describe('DashboardPage (/dashboard)', () => {
     });
 
     vi.mocked(ledgerApi.getMonthlySummary).mockResolvedValueOnce(SUMMARY_MULTI_RESPONSE);
-    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
+    const retryButtons = screen.getAllByRole('button', { name: 'Reintentar' });
+    fireEvent.click(retryButtons[0]);
 
     await waitFor(() => {
       expect(screen.getByText('S/ 3,500.00')).toBeInTheDocument();
     });
+  });
+
+  it('monta CreditCardsWidget sin alterar KPIs mensuales y formatea CARD_PAYMENT como salida', async () => {
+    vi.mocked(cardsApi.list).mockResolvedValueOnce({
+      cards: [
+        {
+          id: 'card-dash-1',
+          name: 'Visa Oro BCP',
+          issuer: 'BCP',
+          lastFour: '1234',
+          currency: 'PEN',
+          creditLimit: '5000.00',
+          currentDebt: '400.00',
+          availableCredit: '4600.00',
+          billingCloseDay: 20,
+          paymentDueDay: 5,
+          isArchived: false,
+          createdAt: '2026-11-01T00:00:00.000Z',
+          updatedAt: '2026-11-01T00:00:00.000Z',
+        },
+      ],
+      totalsByCurrency: [
+        {
+          currency: 'PEN',
+          totalCreditLimit: '5000.00',
+          totalCurrentDebt: '400.00',
+          totalAvailableCredit: '4600.00',
+          cardCount: 1,
+        },
+      ],
+    });
+
+    vi.mocked(ledgerApi.list).mockResolvedValueOnce({
+      items: [
+        ...RECENT_TRANSACTIONS,
+        {
+          id: 'tx-card-pay-1',
+          type: 'CARD_PAYMENT',
+          status: 'POSTED',
+          amount: '200.00',
+          currency: 'PEN',
+          occurredOn: '2026-11-24',
+          recordedAt: '2026-11-24T16:00:00.000Z',
+          description: 'Pago Visa Oro',
+          notes: null,
+          categoryId: null,
+          relatedTransactionId: null,
+          idempotencyKey: 'key-card-pay-1',
+          createdAt: '2026-11-24T16:00:00.000Z',
+          updatedAt: '2026-11-24T16:00:00.000Z',
+          entries: [],
+          splits: [],
+        },
+      ],
+      page: 1,
+      limit: 5,
+      total: 3,
+      totalPages: 1,
+    });
+
+    render(<DashboardPage />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('credit-cards-widget')).toBeInTheDocument();
+    });
+    expect(await screen.findByText('Visa Oro BCP')).toBeInTheDocument();
+    expect(screen.getByText('-S/ 200.00')).toBeInTheDocument();
+    expect(screen.getByText('S/ 3,500.00')).toBeInTheDocument();
   });
 });

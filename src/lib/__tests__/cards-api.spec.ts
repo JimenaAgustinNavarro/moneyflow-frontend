@@ -8,6 +8,7 @@ import type {
   ListCardInstallmentsResponse,
   ListCardOperationsResponse,
   ListCardsResponse,
+  RecordCardPaymentResponse,
   RecordCardPurchaseResponse,
   UpdateCardResponse,
 } from '@/types/cards';
@@ -235,6 +236,89 @@ describe('cards-api', () => {
       2,
       `/api/v1/cards/${SAMPLE_CARD.id}/installments?status=SCHEDULED&fromDueDate=2026-05-01&toDueDate=2026-05-31&page=1&limit=20`,
       { method: 'GET' },
+    );
+  });
+
+  it('sends Idempotency-Key header on POST /api/v1/cards/:id/payments with literal CARD_PAYMENT response', async () => {
+    const paymentResponse: RecordCardPaymentResponse = {
+      operation: {
+        id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+        creditCardId: SAMPLE_CARD.id,
+        transactionId: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
+        kind: 'PAYMENT',
+        status: 'POSTED',
+        amount: '200.00',
+        currency: 'PEN',
+        occurredOn: '2026-04-20',
+        description: 'Pago Visa Oro',
+        notes: null,
+        categoryId: null,
+        fundId: '33333333-3333-4333-8333-333333333333',
+        installmentsCount: null,
+        createdAt: '2026-04-20T18:00:00.000Z',
+        updatedAt: '2026-04-20T18:00:00.000Z',
+      },
+      transaction: {
+        id: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
+        type: 'CARD_PAYMENT',
+        status: 'POSTED',
+        amount: '200.00',
+        currency: 'PEN',
+        occurredOn: '2026-04-20',
+        recordedAt: '2026-04-20T18:00:00.000Z',
+        description: 'Pago Visa Oro',
+        notes: null,
+        categoryId: null,
+        relatedTransactionId: null,
+        idempotencyKey: 'payment-001',
+        createdAt: '2026-04-20T18:00:00.000Z',
+        updatedAt: '2026-04-20T18:00:00.000Z',
+        entries: [
+          {
+            id: 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',
+            fundId: '33333333-3333-4333-8333-333333333333',
+            signedAmount: '-200.00',
+            currency: 'PEN',
+            occurredOn: '2026-04-20',
+            createdAt: '2026-04-20T18:00:00.000Z',
+          },
+        ],
+        splits: [],
+      },
+      card: {
+        ...SAMPLE_CARD,
+        currentDebt: '100.00',
+        availableCredit: '4900.00',
+      },
+      fundBalanceAfter: '800.00',
+    };
+
+    mockedFetchFromApi.mockResolvedValueOnce(paymentResponse);
+
+    const res = await cardsApi.recordPayment(
+      SAMPLE_CARD.id,
+      {
+        fundId: '33333333-3333-4333-8333-333333333333',
+        amount: '200.00',
+        occurredOn: '2026-04-20',
+        description: 'Pago Visa Oro',
+      },
+      { idempotencyKey: 'payment-001' },
+    );
+
+    expect(res.transaction.type).toBe('CARD_PAYMENT');
+    expect(mockedFetchFromApi).toHaveBeenCalledWith(
+      `/api/v1/cards/${SAMPLE_CARD.id}/payments`,
+      {
+        method: 'POST',
+        headers: { 'Idempotency-Key': 'payment-001' },
+        body: JSON.stringify({
+          fundId: '33333333-3333-4333-8333-333333333333',
+          amount: '200.00',
+          occurredOn: '2026-04-20',
+          description: 'Pago Visa Oro',
+        }),
+      },
     );
   });
 });

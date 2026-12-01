@@ -179,27 +179,66 @@ export function VoidTransactionDialog({
             </AlertDescription>
           </Alert>
 
-          <div className="space-y-2 rounded-lg border border-border bg-secondary/30 p-3">
-            <p className="text-xs font-medium text-muted-foreground">
-              Saldos actualizados tras la anulación
-            </p>
-            <ul className="space-y-1.5 text-sm">
-              {confirmationResult.affectedFundBalances.map((item) => {
-                const fund = fundsById.get(item.fundId.toLowerCase());
-                const currency = fund?.currency ?? transaction.currency;
-                return (
-                  <li key={item.fundId} className="flex items-center justify-between gap-2">
-                    <span className="truncate font-medium text-foreground">
-                      {fund?.name ?? 'Fondo afectado'}
-                    </span>
-                    <span className="font-semibold tabular-nums text-foreground">
-                      {formatCurrency(item.balanceAfter, currency)}
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
+          {confirmationResult.affectedFundBalances.length > 0 ? (
+            <div className="space-y-2 rounded-lg border border-border bg-secondary/30 p-3">
+              <p className="text-xs font-medium text-muted-foreground">
+                Saldos actualizados tras la anulación
+              </p>
+              <ul className="space-y-1.5 text-sm">
+                {confirmationResult.affectedFundBalances.map((item) => {
+                  const fund = fundsById.get(item.fundId.toLowerCase());
+                  const currency = fund?.currency ?? transaction.currency;
+                  return (
+                    <li key={item.fundId} className="flex items-center justify-between gap-2">
+                      <span className="truncate font-medium text-foreground">
+                        {fund?.name ?? 'Fondo afectado'}
+                      </span>
+                      <span className="font-semibold tabular-nums text-foreground">
+                        {formatCurrency(item.balanceAfter, currency)}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ) : null}
+
+          {confirmationResult.affectedCard ? (
+            <div
+              className="space-y-2 rounded-lg border border-primary/30 bg-primary/5 p-3 text-xs"
+              data-testid="void-affected-card-banner"
+            >
+              <p className="font-medium text-foreground">Tarjeta de crédito actualizada</p>
+              <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                <span className="text-muted-foreground">
+                  Deuda actual:{' '}
+                  <strong className="tabular-nums text-foreground">
+                    {formatCurrency(
+                      confirmationResult.affectedCard.currentDebtAfter,
+                      transaction.currency,
+                    )}
+                  </strong>
+                </span>
+                <span className="text-muted-foreground">
+                  Crédito disponible:{' '}
+                  <strong className="tabular-nums text-foreground">
+                    {formatCurrency(
+                      confirmationResult.affectedCard.availableCreditAfter,
+                      transaction.currency,
+                    )}
+                  </strong>
+                </span>
+              </div>
+              <Link
+                href={`/cards/${encodeURIComponent(confirmationResult.affectedCard.cardId)}`}
+                onClick={() => onOpenChange(false)}
+                className="inline-flex items-center gap-1 font-medium text-primary underline underline-offset-4"
+              >
+                <span>Ver tarjeta</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+          ) : null}
 
           {confirmationResult.revertedRecurringOccurrenceId ? (
             <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-900 dark:text-amber-200">

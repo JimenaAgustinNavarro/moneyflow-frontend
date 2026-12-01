@@ -23,6 +23,7 @@ import { formatDate } from '@/lib/formatters';
 import { fundsApi } from '@/lib/funds-api';
 import { FUND_CURRENCY_LABELS, FUND_TYPE_LABELS, isValidUuid } from '@/lib/funds-schemas';
 import { ledgerApi } from '@/lib/ledger-api';
+import { TRANSACTION_TYPE_LABELS } from '@/lib/ledger-schemas';
 import {
   formatCurrency,
   isNegativeMoney,
@@ -30,16 +31,7 @@ import {
   sumMoney,
 } from '@/lib/money';
 import type { FundDetailView } from '@/types/funds';
-import type { TransactionDetailView, TransactionTypeValue } from '@/types/ledger';
-
-const TRANSACTION_TYPE_LABELS: Record<TransactionTypeValue, string> = {
-  INCOME: 'Ingreso',
-  EXPENSE: 'Gasto',
-  TRANSFER: 'Transferencia',
-  ADJUSTMENT: 'Ajuste',
-  VOID: 'Anulación',
-  REFUND: 'Reembolso',
-};
+import type { TransactionDetailView } from '@/types/ledger';
 
 function computeFundImpact(tx: TransactionDetailView, fundId: string): string {
   const normalizedFundId = fundId.toLowerCase();
