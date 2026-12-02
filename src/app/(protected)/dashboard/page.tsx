@@ -17,6 +17,7 @@ import {
   TrendingUp,
   Wallet,
 } from 'lucide-react';
+import { BudgetAlertsWidget } from '@/components/dashboard/budget-alerts-widget';
 import { CategoryBreakdownChart } from '@/components/dashboard/category-breakdown-chart';
 import { CreditCardsWidget } from '@/components/dashboard/credit-cards-widget';
 import { UpcomingRecurringWidget } from '@/components/dashboard/upcoming-recurring-widget';
@@ -683,6 +684,8 @@ export default function DashboardPage(): React.JSX.Element {
             <UpcomingRecurringWidget />
             <CreditCardsWidget />
           </div>
+
+          <BudgetAlertsWidget />
         </>
       )}
     </section>

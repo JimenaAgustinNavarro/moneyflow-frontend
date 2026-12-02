@@ -2,9 +2,11 @@ import * as React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { ApiError } from '@/lib/api-client';
+import { budgetsApi } from '@/lib/budgets-api';
 import { cardsApi } from '@/lib/cards-api';
 import { fundsApi } from '@/lib/funds-api';
 import { ledgerApi } from '@/lib/ledger-api';
+import type { ListBudgetsResponse } from '@/types/budgets';
 import type { ListCardsResponse } from '@/types/cards';
 import type { FundView, ListFundsResponse } from '@/types/funds';
 import type {
@@ -13,6 +15,12 @@ import type {
   TransactionDetailView,
 } from '@/types/ledger';
 import DashboardPage from '../page';
+
+vi.mock('@/lib/budgets-api', () => ({
+  budgetsApi: {
+    list: vi.fn(),
+  },
+}));
 
 vi.mock('@/lib/cards-api', () => ({
   cardsApi: {
@@ -222,6 +230,11 @@ describe('DashboardPage (/dashboard)', () => {
       cards: [],
       totalsByCurrency: [],
     } satisfies ListCardsResponse);
+    vi.mocked(budgetsApi.list).mockResolvedValue({
+      yearMonth: '2026-11',
+      budgets: [],
+      totalsByCurrency: [],
+    } satisfies ListBudgetsResponse);
   });
 
   afterEach(() => {
@@ -532,5 +545,24 @@ describe('DashboardPage (/dashboard)', () => {
     expect(await screen.findByText('Visa Oro BCP')).toBeInTheDocument();
     expect(screen.getByText('-S/ 200.00')).toBeInTheDocument();
     expect(screen.getByText('S/ 3,500.00')).toBeInTheDocument();
+  });
+
+  it('monta BudgetAlertsWidget de forma autónoma sin bloquear los KPIs del dashboard si falla', async () => {
+    vi.mocked(budgetsApi.list).mockRejectedValueOnce(
+      new ApiError(500, 'Internal Server Error', 'Fallo de presupuestos'),
+    );
+
+    render(<DashboardPage />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('budget-alerts-widget')).toBeInTheDocument();
+    });
+
+    expect(screen.getByText('S/ 3,500.00')).toBeInTheDocument();
+    expect(
+      await screen.findByText(
+        'El servicio no está disponible temporalmente. Inténtalo nuevamente en unos minutos.',
+      ),
+    ).toBeInTheDocument();
   });
 });
