@@ -80,6 +80,21 @@ const EXACT_DOMAIN_ERROR_MESSAGES: Record<string, string> = {
     'No puedes anular este pago porque al restaurar la deuda se superaría la línea de crédito de la tarjeta.',
   'Credit card purchases cannot be refunded in v1; void the purchase instead':
     'Las compras con tarjeta de crédito no admiten reembolso en v1; anula la compra en su lugar.',
+  // MF-028 / MF-029: Presupuestos mensuales
+  'Budgets can only be assigned to EXPENSE categories':
+    'Solo puedes asignar presupuestos a categorías de tipo Gasto.',
+  'Cannot create budget for an archived category':
+    'No puedes crear un presupuesto para una categoría archivada.',
+  'A budget already exists for this category, currency, and yearMonth':
+    'Ya existe un presupuesto para esta categoría, moneda y mes.',
+  'At least one of amount or alertThresholdPercent must be provided':
+    'Debes modificar el monto o el umbral de alerta para actualizar el presupuesto.',
+  'yearMonth must be in YYYY-MM format':
+    'El mes seleccionado debe tener el formato YYYY-MM.',
+  'targetYearMonth must be in YYYY-MM format':
+    'El mes destino debe tener el formato YYYY-MM.',
+  'Category not found': 'La categoría seleccionada no existe o no está disponible.',
+  'Budget not found': 'El presupuesto solicitado no existe o ya fue eliminado.',
 };
 
 const PATTERN_DOMAIN_ERROR_MESSAGES: readonly { pattern: RegExp; message: string }[] = [
@@ -111,6 +126,10 @@ const PATTERN_DOMAIN_ERROR_MESSAGES: readonly { pattern: RegExp; message: string
     pattern: /^Idempotency-Key must be between 1 and \d+ characters$/,
     message: 'La clave de idempotencia tiene un formato o longitud inválida.',
   },
+  {
+    pattern: /^alertThresholdPercent must be an integer between \d+ and \d+$/,
+    message: 'El umbral de alerta debe ser un número entero entre 1 y 100.',
+  },
 ];
 
 const SCOPED_FUND_INSUFFICIENT_MESSAGES: Record<string, string> = {
@@ -118,9 +137,11 @@ const SCOPED_FUND_INSUFFICIENT_MESSAGES: Record<string, string> = {
     'El fondo seleccionado no tiene saldo suficiente para esta operación.',
 };
 
+type ApiErrorDomain = 'recurring' | 'cards' | 'budgets';
+
 function translateKnownDomainMessage(
   message: string,
-  domain?: 'recurring' | 'cards',
+  domain?: ApiErrorDomain,
 ): string | null {
   const trimmed = message.trim();
   if (domain === 'recurring' || domain === 'cards') {
@@ -161,7 +182,7 @@ function isSafeBusinessMessage(message: string): boolean {
 export function getApiErrorMessage(
   error: unknown,
   fallback: string = DEFAULT_FALLBACK_MESSAGE,
-  options?: { domain?: 'recurring' | 'cards' },
+  options?: { domain?: ApiErrorDomain },
 ): string {
   if (!(error instanceof ApiError)) {
     return fallback;
@@ -183,6 +204,12 @@ export function getApiErrorMessage(
   }
 
   if (error.statusCode === 404) {
+    if (options?.domain === 'budgets' && isSafeBusinessMessage(error.message)) {
+      const translated404 = translateKnownDomainMessage(error.message, options.domain);
+      if (translated404) {
+        return translated404;
+      }
+    }
     return 'El recurso solicitado no fue encontrado o ya no está disponible.';
   }
 

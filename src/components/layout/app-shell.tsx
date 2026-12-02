@@ -10,6 +10,7 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  PiggyBank,
   Tags,
   User,
   Wallet,
@@ -32,6 +33,7 @@ const NAV_ITEMS: readonly NavItem[] = [
   { href: '/cards', label: 'Tarjetas', icon: CreditCard },
   { href: '/transactions', label: 'Movimientos', icon: ArrowLeftRight },
   { href: '/recurring', label: 'Recurrentes', icon: CalendarClock },
+  { href: '/budgets', label: 'Presupuestos', icon: PiggyBank },
   { href: '/categories', label: 'Categorías', icon: Tags },
 ];
 

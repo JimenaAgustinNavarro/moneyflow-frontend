@@ -95,4 +95,18 @@ describe('AppShell', () => {
       expect(screen.getByRole('button', { name: 'Cerrar sesión' })).not.toBeDisabled();
     });
   });
+
+  it('incluye enlace a Presupuestos (/budgets) y lo marca activo en esa ruta', () => {
+    mockUsePathname.mockReturnValue('/budgets');
+
+    render(
+      <AppShell>
+        <div>Presupuestos</div>
+      </AppShell>,
+    );
+
+    const budgetsLink = screen.getByRole('link', { name: 'Presupuestos' });
+    expect(budgetsLink).toHaveAttribute('href', '/budgets');
+    expect(budgetsLink).toHaveAttribute('aria-current', 'page');
+  });
 });

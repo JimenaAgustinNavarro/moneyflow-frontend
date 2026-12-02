@@ -130,4 +130,51 @@ describe('getApiErrorMessage', () => {
       ),
     ).toBe('Las compras con tarjeta de crédito no admiten reembolso en v1; anula la compra en su lugar.');
   });
+
+  it('traduce errores 400, 404 y 409 del dominio budgets al español', () => {
+    expect(
+      getApiErrorMessage(
+        new ApiError(400, 'Bad Request', 'Budgets can only be assigned to EXPENSE categories'),
+        undefined,
+        { domain: 'budgets' },
+      ),
+    ).toBe('Solo puedes asignar presupuestos a categorías de tipo Gasto.');
+
+    expect(
+      getApiErrorMessage(
+        new ApiError(409, 'Conflict', 'Cannot create budget for an archived category'),
+        undefined,
+        { domain: 'budgets' },
+      ),
+    ).toBe('No puedes crear un presupuesto para una categoría archivada.');
+
+    expect(
+      getApiErrorMessage(
+        new ApiError(
+          409,
+          'Conflict',
+          'A budget already exists for this category, currency, and yearMonth',
+        ),
+        undefined,
+        { domain: 'budgets' },
+      ),
+    ).toBe('Ya existe un presupuesto para esta categoría, moneda y mes.');
+
+    expect(
+      getApiErrorMessage(new ApiError(404, 'Not Found', 'Budget not found'), undefined, {
+        domain: 'budgets',
+      }),
+    ).toBe('El presupuesto solicitado no existe o ya fue eliminado.');
+
+    expect(
+      getApiErrorMessage(new ApiError(404, 'Not Found', 'Category not found'), undefined, {
+        domain: 'budgets',
+      }),
+    ).toBe('La categoría seleccionada no existe o no está disponible.');
+
+    // Sin domain: 'budgets', un 404 conserva el fallback genérico existente
+    expect(getApiErrorMessage(new ApiError(404, 'Not Found', 'Budget not found'))).toBe(
+      'El recurso solicitado no fue encontrado o ya no está disponible.',
+    );
+  });
 });
