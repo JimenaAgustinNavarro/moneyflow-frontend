@@ -95,6 +95,32 @@ const EXACT_DOMAIN_ERROR_MESSAGES: Record<string, string> = {
     'El mes destino debe tener el formato YYYY-MM.',
   'Category not found': 'La categoría seleccionada no existe o no está disponible.',
   'Budget not found': 'El presupuesto solicitado no existe o ya fue eliminado.',
+  // MF-030 / MF-031: Metas de ahorro y bloqueo de archivado de fondos
+  'status must be ACTIVE, COMPLETED, or ARCHIVED':
+    'El estado de la meta debe ser Activa, Completada o Archivada.',
+  'fundId must be a valid UUID': 'El fondo seleccionado no es válido.',
+  'Validation failed (uuid v4 is expected)': 'El identificador de la meta no es válido.',
+  'name must be between 1 and 100 characters':
+    'El nombre de la meta debe tener entre 1 y 100 caracteres.',
+  'targetAmount must be a positive decimal string with up to 2 decimal places':
+    'El monto objetivo debe ser un decimal positivo con hasta 2 decimales.',
+  'targetAmount must be greater than 0 and within DECIMAL(14,2) range':
+    'El monto objetivo debe ser mayor a 0 y no superar 999999999999.99.',
+  'targetDate must be a valid Gregorian calendar date (YYYY-MM-DD)':
+    'La fecha objetivo debe ser una fecha calendario válida (YYYY-MM-DD).',
+  'notes must not exceed 500 characters': 'Las notas no pueden superar los 500 caracteres.',
+  'At least one field must be provided to update a savings goal':
+    'Debes modificar al menos un campo para actualizar la meta de ahorro.',
+  'Savings goal not found': 'La meta de ahorro solicitada no existe o no está disponible.',
+  'Fund not found': 'El fondo seleccionado no existe o no está disponible.',
+  'Cannot create a savings goal on an archived fund':
+    'No puedes crear una meta de ahorro en un fondo archivado.',
+  'Fund already has an active savings goal':
+    'El fondo seleccionado ya tiene una meta de ahorro activa.',
+  'Cannot reactivate a savings goal linked to an archived fund':
+    'No puedes reactivar una meta de ahorro vinculada a un fondo archivado.',
+  'Cannot archive a fund with an active savings goal. Complete or archive the active goal first.':
+    'No puedes archivar un fondo que tiene una meta de ahorro activa. Completa o archiva la meta primero.',
 };
 
 const PATTERN_DOMAIN_ERROR_MESSAGES: readonly { pattern: RegExp; message: string }[] = [
@@ -137,7 +163,7 @@ const SCOPED_FUND_INSUFFICIENT_MESSAGES: Record<string, string> = {
     'El fondo seleccionado no tiene saldo suficiente para esta operación.',
 };
 
-type ApiErrorDomain = 'recurring' | 'cards' | 'budgets';
+type ApiErrorDomain = 'recurring' | 'cards' | 'budgets' | 'goals';
 
 function translateKnownDomainMessage(
   message: string,
@@ -204,7 +230,10 @@ export function getApiErrorMessage(
   }
 
   if (error.statusCode === 404) {
-    if (options?.domain === 'budgets' && isSafeBusinessMessage(error.message)) {
+    if (
+      (options?.domain === 'budgets' || options?.domain === 'goals') &&
+      isSafeBusinessMessage(error.message)
+    ) {
       const translated404 = translateKnownDomainMessage(error.message, options.domain);
       if (translated404) {
         return translated404;

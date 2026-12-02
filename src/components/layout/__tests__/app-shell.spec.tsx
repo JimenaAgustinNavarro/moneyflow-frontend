@@ -74,6 +74,20 @@ describe('AppShell', () => {
     );
   });
 
+  it('renderiza el enlace Metas apuntando a /goals y lo marca activo en /goals', () => {
+    mockUsePathname.mockReturnValue('/goals');
+
+    render(
+      <AppShell>
+        <div>Metas de ahorro</div>
+      </AppShell>,
+    );
+
+    const goalsLink = screen.getByRole('link', { name: 'Metas' });
+    expect(goalsLink).toHaveAttribute('href', '/goals');
+    expect(goalsLink).toHaveAttribute('aria-current', 'page');
+  });
+
   it('abre y cierra el drawer móvil accesible con Escape y ejecuta logout', async () => {
     render(
       <AppShell>

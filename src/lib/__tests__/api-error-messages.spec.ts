@@ -177,4 +177,53 @@ describe('getApiErrorMessage', () => {
       'El recurso solicitado no fue encontrado o ya no está disponible.',
     );
   });
+
+  it('traduce mensajes literales 400, 404 (solo domain: goals) y 409 de metas de ahorro y FundsService.archive', () => {
+    expect(
+      getApiErrorMessage(
+        new ApiError(400, 'Bad Request', 'At least one field must be provided to update a savings goal'),
+        undefined,
+        { domain: 'goals' },
+      ),
+    ).toBe('Debes modificar al menos un campo para actualizar la meta de ahorro.');
+
+    expect(
+      getApiErrorMessage(
+        new ApiError(409, 'Conflict', 'Fund already has an active savings goal'),
+        undefined,
+        { domain: 'goals' },
+      ),
+    ).toBe('El fondo seleccionado ya tiene una meta de ahorro activa.');
+
+    expect(
+      getApiErrorMessage(
+        new ApiError(409, 'Conflict', 'Cannot reactivate a savings goal linked to an archived fund'),
+        undefined,
+        { domain: 'goals' },
+      ),
+    ).toBe('No puedes reactivar una meta de ahorro vinculada a un fondo archivado.');
+
+    expect(
+      getApiErrorMessage(new ApiError(404, 'Not Found', 'Savings goal not found'), undefined, {
+        domain: 'goals',
+      }),
+    ).toBe('La meta de ahorro solicitada no existe o no está disponible.');
+
+    expect(getApiErrorMessage(new ApiError(404, 'Not Found', 'Savings goal not found'))).toBe(
+      'El recurso solicitado no fue encontrado o ya no está disponible.',
+    );
+
+    // 409 de FundsService.archive funciona globalmente sin requerir domain
+    expect(
+      getApiErrorMessage(
+        new ApiError(
+          409,
+          'Conflict',
+          'Cannot archive a fund with an active savings goal. Complete or archive the active goal first.',
+        ),
+      ),
+    ).toBe(
+      'No puedes archivar un fondo que tiene una meta de ahorro activa. Completa o archiva la meta primero.',
+    );
+  });
 });

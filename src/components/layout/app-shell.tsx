@@ -12,6 +12,7 @@ import {
   Menu,
   PiggyBank,
   Tags,
+  Target,
   User,
   Wallet,
   X,
@@ -34,6 +35,7 @@ const NAV_ITEMS: readonly NavItem[] = [
   { href: '/transactions', label: 'Movimientos', icon: ArrowLeftRight },
   { href: '/recurring', label: 'Recurrentes', icon: CalendarClock },
   { href: '/budgets', label: 'Presupuestos', icon: PiggyBank },
+  { href: '/goals', label: 'Metas', icon: Target },
   { href: '/categories', label: 'Categorías', icon: Tags },
 ];
 
