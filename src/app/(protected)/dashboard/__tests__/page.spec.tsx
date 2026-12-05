@@ -5,10 +5,12 @@ import { ApiError } from '@/lib/api-client';
 import { budgetsApi } from '@/lib/budgets-api';
 import { cardsApi } from '@/lib/cards-api';
 import { fundsApi } from '@/lib/funds-api';
+import { goalsApi } from '@/lib/goals-api';
 import { ledgerApi } from '@/lib/ledger-api';
 import type { ListBudgetsResponse } from '@/types/budgets';
 import type { ListCardsResponse } from '@/types/cards';
 import type { FundView, ListFundsResponse } from '@/types/funds';
+import type { ListGoalsResponse } from '@/types/goals';
 import type {
   ListTransactionsResponse,
   MonthlySummaryResponse,
@@ -30,6 +32,12 @@ vi.mock('@/lib/cards-api', () => ({
 
 vi.mock('@/lib/funds-api', () => ({
   fundsApi: {
+    list: vi.fn(),
+  },
+}));
+
+vi.mock('@/lib/goals-api', () => ({
+  goalsApi: {
     list: vi.fn(),
   },
 }));
@@ -235,6 +243,10 @@ describe('DashboardPage (/dashboard)', () => {
       budgets: [],
       totalsByCurrency: [],
     } satisfies ListBudgetsResponse);
+    vi.mocked(goalsApi.list).mockResolvedValue({
+      goals: [],
+      totalsByCurrency: [],
+    } satisfies ListGoalsResponse);
   });
 
   afterEach(() => {
@@ -556,6 +568,25 @@ describe('DashboardPage (/dashboard)', () => {
 
     await waitFor(() => {
       expect(screen.getByTestId('budget-alerts-widget')).toBeInTheDocument();
+    });
+
+    expect(screen.getByText('S/ 3,500.00')).toBeInTheDocument();
+    expect(
+      await screen.findByText(
+        'El servicio no está disponible temporalmente. Inténtalo nuevamente en unos minutos.',
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it('monta SavingsGoalsWidget de forma autónoma sin bloquear los KPIs del dashboard si falla', async () => {
+    vi.mocked(goalsApi.list).mockRejectedValueOnce(
+      new ApiError(500, 'Internal Server Error', 'Fallo de metas'),
+    );
+
+    render(<DashboardPage />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('savings-goals-widget')).toBeInTheDocument();
     });
 
     expect(screen.getByText('S/ 3,500.00')).toBeInTheDocument();

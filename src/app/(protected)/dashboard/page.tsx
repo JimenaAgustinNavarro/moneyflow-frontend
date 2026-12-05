@@ -20,6 +20,7 @@ import {
 import { BudgetAlertsWidget } from '@/components/dashboard/budget-alerts-widget';
 import { CategoryBreakdownChart } from '@/components/dashboard/category-breakdown-chart';
 import { CreditCardsWidget } from '@/components/dashboard/credit-cards-widget';
+import { SavingsGoalsWidget } from '@/components/dashboard/savings-goals-widget';
 import { UpcomingRecurringWidget } from '@/components/dashboard/upcoming-recurring-widget';
 import { FundIcon } from '@/components/funds/fund-icon';
 import {
@@ -685,7 +686,10 @@ export default function DashboardPage(): React.JSX.Element {
             <CreditCardsWidget />
           </div>
 
-          <BudgetAlertsWidget />
+          <div className="grid gap-6 lg:grid-cols-2">
+            <BudgetAlertsWidget />
+            <SavingsGoalsWidget />
+          </div>
         </>
       )}
     </section>
