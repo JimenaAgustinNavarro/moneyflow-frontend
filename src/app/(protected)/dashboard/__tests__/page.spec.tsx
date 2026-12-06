@@ -7,6 +7,7 @@ import { cardsApi } from '@/lib/cards-api';
 import { fundsApi } from '@/lib/funds-api';
 import { goalsApi } from '@/lib/goals-api';
 import { ledgerApi } from '@/lib/ledger-api';
+import { recurringApi } from '@/lib/recurring-api';
 import type { ListBudgetsResponse } from '@/types/budgets';
 import type { ListCardsResponse } from '@/types/cards';
 import type { FundView, ListFundsResponse } from '@/types/funds';
@@ -16,6 +17,7 @@ import type {
   MonthlySummaryResponse,
   TransactionDetailView,
 } from '@/types/ledger';
+import type { ListRecurringOccurrencesResponse } from '@/types/recurring';
 import DashboardPage from '../page';
 
 vi.mock('@/lib/budgets-api', () => ({
@@ -46,6 +48,12 @@ vi.mock('@/lib/ledger-api', () => ({
   ledgerApi: {
     getMonthlySummary: vi.fn(),
     list: vi.fn(),
+  },
+}));
+
+vi.mock('@/lib/recurring-api', () => ({
+  recurringApi: {
+    listOccurrences: vi.fn(),
   },
 }));
 
@@ -225,10 +233,19 @@ const LIST_TRANSACTIONS_RESPONSE: ListTransactionsResponse = {
   totalPages: 1,
 };
 
+async function waitForDashboardWidgetsToSettle(): Promise<void> {
+  await waitFor(() => {
+    expect(screen.queryByText('Cargando presupuestos...')).not.toBeInTheDocument();
+    expect(screen.queryByText('Cargando tarjetas...')).not.toBeInTheDocument();
+    expect(screen.queryByText('Cargando metas...')).not.toBeInTheDocument();
+    expect(screen.queryByText('Cargando vencimientos...')).not.toBeInTheDocument();
+  });
+}
+
 describe('DashboardPage (/dashboard)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-11-24T17:00:00.000Z'));
 
     vi.mocked(fundsApi.list).mockResolvedValue(FUNDS_MULTI_RESPONSE);
@@ -247,6 +264,12 @@ describe('DashboardPage (/dashboard)', () => {
       goals: [],
       totalsByCurrency: [],
     } satisfies ListGoalsResponse);
+    vi.mocked(recurringApi.listOccurrences).mockResolvedValue({
+      horizonStart: '2026-11-24',
+      horizonEnd: '2027-01-23',
+      occurrences: [],
+      totalsByCurrency: [],
+    } satisfies ListRecurringOccurrencesResponse);
   });
 
   afterEach(() => {
@@ -268,6 +291,7 @@ describe('DashboardPage (/dashboard)', () => {
     expect(screen.getByText('Noviembre 2026')).toBeInTheDocument();
     expect(screen.queryByText('Diciembre 2026')).not.toBeInTheDocument();
     expect(screen.getByLabelText('Seleccionar mes')).toHaveValue('2026-11');
+    await waitForDashboardWidgetsToSettle();
   });
 
   it('muestra KPIs en PEN/USD separados, reembolsos y porcentaje de barras calculado sobre totalExpenseGross', async () => {
@@ -303,6 +327,7 @@ describe('DashboardPage (/dashboard)', () => {
     expect(screen.getByText('$ 300.00')).toBeInTheDocument();
     expect(screen.getByText('Suscripciones')).toBeInTheDocument();
     expect(screen.getByText('100%')).toBeInTheDocument();
+    await waitForDashboardWidgetsToSettle();
   });
 
   it('soporta navegación de mes, input type="month" con guarda y botón Mes actual', async () => {
@@ -346,6 +371,7 @@ describe('DashboardPage (/dashboard)', () => {
         fundId: undefined,
       });
     });
+    await waitForDashboardWidgetsToSettle();
   });
 
   it('filtra por fondo USD, fija moneda a USD y muestra signo de TRANSFER desde entries del fondo', async () => {
@@ -392,6 +418,7 @@ describe('DashboardPage (/dashboard)', () => {
     // En fondo USD filtrado, TRANSFER muestra +$ 150.00 por entry positiva en ese fondo
     const transferRowFiltered = screen.getByText('Pase a Ahorros USD').closest('li') as HTMLElement;
     expect(within(transferRowFiltered).getByText('+$ 150.00')).toBeInTheDocument();
+    await waitForDashboardWidgetsToSettle();
   });
 
   it('maneja mes vacío (currencies: []) y usuario sin fondos sin NaN ni errores', async () => {
@@ -424,6 +451,7 @@ describe('DashboardPage (/dashboard)', () => {
     expect(screen.getAllByText('S/ 0.00').length).toBe(4);
     expect(screen.getByText(/Sin movimientos registrados en Noviembre 2026/)).toBeInTheDocument();
     expect(screen.queryByText(/NaN/)).not.toBeInTheDocument();
+    await waitForDashboardWidgetsToSettle();
   });
 
   it('descarta respuestas tardías obsoletas (anti-race) y permite reintentar ante error', async () => {
@@ -489,6 +517,7 @@ describe('DashboardPage (/dashboard)', () => {
     await waitFor(() => {
       expect(screen.getByText('S/ 3,500.00')).toBeInTheDocument();
     });
+    await waitForDashboardWidgetsToSettle();
   });
 
   it('monta CreditCardsWidget sin alterar KPIs mensuales y formatea CARD_PAYMENT como salida', async () => {
@@ -557,6 +586,7 @@ describe('DashboardPage (/dashboard)', () => {
     expect(await screen.findByText('Visa Oro BCP')).toBeInTheDocument();
     expect(screen.getByText('-S/ 200.00')).toBeInTheDocument();
     expect(screen.getByText('S/ 3,500.00')).toBeInTheDocument();
+    await waitForDashboardWidgetsToSettle();
   });
 
   it('monta BudgetAlertsWidget de forma autónoma sin bloquear los KPIs del dashboard si falla', async () => {
@@ -576,6 +606,7 @@ describe('DashboardPage (/dashboard)', () => {
         'El servicio no está disponible temporalmente. Inténtalo nuevamente en unos minutos.',
       ),
     ).toBeInTheDocument();
+    await waitForDashboardWidgetsToSettle();
   });
 
   it('monta SavingsGoalsWidget de forma autónoma sin bloquear los KPIs del dashboard si falla', async () => {
@@ -595,5 +626,6 @@ describe('DashboardPage (/dashboard)', () => {
         'El servicio no está disponible temporalmente. Inténtalo nuevamente en unos minutos.',
       ),
     ).toBeInTheDocument();
+    await waitForDashboardWidgetsToSettle();
   });
 });
