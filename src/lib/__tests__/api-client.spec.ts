@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import {
   getBaseApiUrl,
+  buildApiUrl,
   getHealth,
   fetchFromApi,
   onSessionExpired,
@@ -339,6 +340,138 @@ describe('api-client', () => {
       });
 
       expect(fetchSpy).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('Modo proxy same-origin (/api/v1)', () => {
+    it('retorna "/api/v1" cuando NEXT_PUBLIC_API_URL es "/api/v1" (modo proxy same-origin)', () => {
+      process.env.NEXT_PUBLIC_API_URL = '/api/v1';
+      expect(getBaseApiUrl()).toBe('/api/v1');
+
+      process.env.NEXT_PUBLIC_API_URL = '/api/v1/';
+      expect(getBaseApiUrl()).toBe('/api/v1');
+    });
+
+    it('retorna "" cuando NEXT_PUBLIC_API_URL es "" o "/" sin caer en fallback localhost', () => {
+      process.env.NEXT_PUBLIC_API_URL = '';
+      expect(getBaseApiUrl()).toBe('');
+
+      process.env.NEXT_PUBLIC_API_URL = '   ';
+      expect(getBaseApiUrl()).toBe('');
+
+      process.env.NEXT_PUBLIC_API_URL = '/';
+      expect(getBaseApiUrl()).toBe('');
+    });
+
+    it('construye URL relativa "/api/v1/health" sin duplicar "/api/v1" cuando NEXT_PUBLIC_API_URL="/api/v1"', async () => {
+      process.env.NEXT_PUBLIC_API_URL = '/api/v1';
+      expect(buildApiUrl('/api/v1/health')).toBe('/api/v1/health');
+
+      const mockPayload = {
+        status: 'ok',
+        gateway: 'up',
+        coreService: 'up',
+        database: 'up',
+        timestamp: '2026-12-08T22:00:00.000Z',
+      };
+      const fetchSpy = vi
+        .spyOn(globalThis, 'fetch')
+        .mockResolvedValueOnce(jsonResponse(mockPayload, 200));
+
+      await getHealth();
+
+      expect(fetchSpy).toHaveBeenCalledWith(
+        '/api/v1/health',
+        expect.objectContaining({
+          credentials: 'include',
+        }),
+      );
+    });
+
+    it('construye URL relativa "/api/v1/funds" con credentials: "include" cuando NEXT_PUBLIC_API_URL=""', async () => {
+      process.env.NEXT_PUBLIC_API_URL = '';
+      const fetchSpy = vi
+        .spyOn(globalThis, 'fetch')
+        .mockResolvedValueOnce(jsonResponse({ items: [] }, 200));
+
+      await fetchFromApi('/api/v1/funds');
+
+      expect(fetchSpy).toHaveBeenCalledWith(
+        '/api/v1/funds',
+        expect.objectContaining({
+          credentials: 'include',
+        }),
+      );
+    });
+
+    it('excluye "/api/v1/auth/login" de refresh automático también en modo relativo "/api/v1"', async () => {
+      process.env.NEXT_PUBLIC_API_URL = '/api/v1';
+      const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+        jsonResponse(
+          {
+            statusCode: 401,
+            error: 'Unauthorized',
+            message: 'Invalid credentials',
+            timestamp: '2026-12-08T22:00:00.000Z',
+            path: '/api/v1/auth/login',
+          },
+          401,
+        ),
+      );
+
+      await expect(
+        fetchFromApi('/api/v1/auth/login', { method: 'POST', body: '{}' }),
+      ).rejects.toMatchObject({
+        statusCode: 401,
+      });
+
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+      expect(fetchSpy).toHaveBeenCalledWith(
+        '/api/v1/auth/login',
+        expect.objectContaining({
+          credentials: 'include',
+        }),
+      );
+    });
+
+    it('dispara refresh hacia "/api/v1/auth/refresh" tras un 401 en modo NEXT_PUBLIC_API_URL="/api/v1" y reintenta la petición original con credentials: "include"', async () => {
+      process.env.NEXT_PUBLIC_API_URL = '/api/v1';
+      const fetchSpy = vi
+        .spyOn(globalThis, 'fetch')
+        .mockResolvedValueOnce(
+          jsonResponse(
+            {
+              statusCode: 401,
+              error: 'Unauthorized',
+              message: 'Access token expired',
+              timestamp: '2026-12-08T22:00:00.000Z',
+              path: '/api/v1/funds',
+            },
+            401,
+          ),
+        )
+        .mockResolvedValueOnce(jsonResponse({ ok: true }, 200))
+        .mockResolvedValueOnce(jsonResponse({ items: ['fund-1'] }, 200));
+
+      const result = await fetchFromApi<{ items: string[] }>('/api/v1/funds');
+
+      expect(result).toEqual({ items: ['fund-1'] });
+      expect(fetchSpy).toHaveBeenCalledTimes(3);
+      expect(fetchSpy).toHaveBeenNthCalledWith(
+        1,
+        '/api/v1/funds',
+        expect.objectContaining({ credentials: 'include' }),
+      );
+      expect(fetchSpy).toHaveBeenNthCalledWith(
+        2,
+        '/api/v1/auth/refresh',
+        expect.objectContaining({ method: 'POST', credentials: 'include' }),
+      );
+      expect(fetchSpy).toHaveBeenNthCalledWith(
+        3,
+        '/api/v1/funds',
+        expect.objectContaining({ credentials: 'include' }),
+      );
     });
   });
 });

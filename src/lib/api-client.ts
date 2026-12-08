@@ -48,8 +48,31 @@ export class ApiError extends Error {
 }
 
 export function getBaseApiUrl(): string {
-  const rawUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
-  return rawUrl.replace(/\/+$/, '');
+  const envUrl = process.env.NEXT_PUBLIC_API_URL;
+  if (envUrl === undefined) {
+    return 'http://localhost:3000';
+  }
+
+  const trimmed = envUrl.trim();
+  if (trimmed === '' || trimmed === '/') {
+    return '';
+  }
+
+  return trimmed.replace(/\/+$/, '');
+}
+
+export function buildApiUrl(endpoint: string): string {
+  const baseUrl = getBaseApiUrl();
+  const normalizedEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
+
+  if (
+    baseUrl.startsWith('/') &&
+    (normalizedEndpoint === baseUrl || normalizedEndpoint.startsWith(`${baseUrl}/`))
+  ) {
+    return normalizedEndpoint;
+  }
+
+  return `${baseUrl}${normalizedEndpoint}`;
 }
 
 /**
@@ -121,8 +144,7 @@ async function buildApiError(response: Response): Promise<ApiError> {
 }
 
 async function executeRefreshRequest(): Promise<RefreshOutcome> {
-  const baseUrl = getBaseApiUrl();
-  const refreshUrl = `${baseUrl}${AUTH_REFRESH_ENDPOINT}`;
+  const refreshUrl = buildApiUrl(AUTH_REFRESH_ENDPOINT);
 
   let response: Response;
   try {
@@ -163,9 +185,7 @@ async function performRequest<T>(
   options: RequestInit | undefined,
   hasRetried: boolean,
 ): Promise<T> {
-  const baseUrl = getBaseApiUrl();
-  const normalizedEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
-  const targetUrl = `${baseUrl}${normalizedEndpoint}`;
+  const targetUrl = buildApiUrl(endpoint);
 
   let response: Response;
   try {
